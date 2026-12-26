@@ -1,8 +1,8 @@
-import { Text, View } from 'react-native';
+import { View, Text } from "react-native";
 
 export default function SettingsScreen() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, padding: 24 }}>
       <Text>Settings</Text>
     </View>
   );
