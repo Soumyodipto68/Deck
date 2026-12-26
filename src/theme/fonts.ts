@@ -1,0 +1,4 @@
+export const fonts = {
+  regular: "Roboto_400Regular",
+  medium: "Roboto_500Medium",
+};
