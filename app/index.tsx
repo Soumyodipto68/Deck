@@ -1,133 +1,132 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
-  TextInput,
   ScrollView,
   Pressable,
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
 
-const categories = [
-  {
-    name: "PDF",
-    label: "PDF files",
-    count: 12,
-    color: "#D94343",
-    bg: "#FCE8E8",
-  },
-  { name: "DOC", label: "Word", count: 8, color: "#3973D6", bg: "#E8EFFD" },
-  { name: "XLS", label: "Excel", count: 5, color: "#399653", bg: "#E7F4E9" },
-  {
-    name: "PPT",
-    label: "PowerPoint",
-    count: 3,
-    color: "#D98537",
-    bg: "#FFF0E3",
-  },
-  { name: "IMG", label: "Images", count: 9, color: "#8962C5", bg: "#F0EAFB" },
+import { colors, fonts } from "../src/theme";
+import SearchBar from "../src/components/ui/SearchBar";
+import Button from "../src/components/ui/Button";
+import CategoryCard from "../src/components/dashboard/CategoryCard";
+import DocumentRow from "../src/components/files/DocumentRow";
+import { FileType } from "../src/components/files/FileTypeIcon";
+
+interface Document {
+  id: string;
+  name: string;
+  fileType: FileType;
+  modifiedAt: string;
+  size: string;
+}
+
+const categories: {
+  fileType: FileType;
+  label: string;
+  count: number;
+}[] = [
+  { fileType: "PDF", label: "PDF files", count: 12 },
+  { fileType: "DOC", label: "Word", count: 8 },
+  { fileType: "XLS", label: "Excel", count: 5 },
+  { fileType: "PPT", label: "PowerPoint", count: 3 },
+  { fileType: "IMG", label: "Images", count: 9 },
 ];
 
-const files = [
-  { name: "Project Report.pdf", type: "PDF", date: "Today", size: "2.4 MB" },
+const documents: Document[] = [
   {
+    id: "1",
+    name: "Project Report.pdf",
+    fileType: "PDF",
+    modifiedAt: "Today",
+    size: "2.4 MB",
+  },
+  {
+    id: "2",
     name: "Database Notes.docx",
-    type: "DOC",
-    date: "Yesterday",
+    fileType: "DOC",
+    modifiedAt: "Yesterday",
     size: "840 KB",
   },
   {
+    id: "3",
     name: "Semester Results.xlsx",
-    type: "XLS",
-    date: "22 Dec",
+    fileType: "XLS",
+    modifiedAt: "22 Dec",
     size: "1.2 MB",
   },
-  { name: "Presentation.pptx", type: "PPT", date: "20 Dec", size: "4.8 MB" },
-  { name: "Campus Photo.png", type: "IMG", date: "18 Dec", size: "3.1 MB" },
-  { name: "Reading Notes.txt", type: "TXT", date: "17 Dec", size: "12 KB" },
+  {
+    id: "4",
+    name: "Presentation.pptx",
+    fileType: "PPT",
+    modifiedAt: "20 Dec",
+    size: "4.8 MB",
+  },
+  {
+    id: "5",
+    name: "Campus Photo.png",
+    fileType: "IMG",
+    modifiedAt: "18 Dec",
+    size: "3.1 MB",
+  },
+  {
+    id: "6",
+    name: "Reading Notes.txt",
+    fileType: "TXT",
+    modifiedAt: "17 Dec",
+    size: "12 KB",
+  },
 ];
 
-const typeColors: Record<string, { color: string; bg: string }> = {
-  PDF: { color: "#D94343", bg: "#FCE8E8" },
-  DOC: { color: "#3973D6", bg: "#E8EFFD" },
-  XLS: { color: "#399653", bg: "#E7F4E9" },
-  PPT: { color: "#D98537", bg: "#FFF0E3" },
-  IMG: { color: "#8962C5", bg: "#F0EAFB" },
-  TXT: { color: "#777777", bg: "#EEEEEE" },
-};
+const filters = ["All", "PDF", "DOC", "XLS", "PPT", "IMG", "TXT"];
 
 export default function HomeScreen() {
-  const { width } = useWindowDimensions();
-  const desktop = width >= 850;
-
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeFilter, setActiveFilter] = useState("All");
 
-  const filteredFiles = files.filter((file) => {
-    const matchesSearch = file.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
-    const matchesCategory =
-      activeCategory === "All" || file.type === activeCategory;
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 850;
 
-    return matchesSearch && matchesCategory;
-  });
+  const filteredDocuments = useMemo(() => {
+    return documents.filter((document) => {
+      const matchesSearch = document.name
+        .toLowerCase()
+        .includes(search.toLowerCase());
+
+      const matchesFilter =
+        activeFilter === "All" ||
+        document.fileType === activeFilter;
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [search, activeFilter]);
 
   return (
-    <View style={styles.app}>
-      {desktop && (
+    <View style={styles.screen}>
+      {isDesktop && (
         <View style={styles.sidebar}>
-          <View style={styles.brand}>
-            <View style={styles.logoMark}>
-              <Text style={styles.logoText}>d</Text>
-            </View>
-            <Text style={styles.brandName}>Deck</Text>
-          </View>
+          <Text style={styles.logo}>Deck.</Text>
 
-          <Text style={styles.sideHeading}>WORKSPACE</Text>
+          <Text style={styles.sidebarLabel}>WORKSPACE</Text>
 
-          <Pressable
-            style={styles.navActive}
-            onPress={() => setActiveCategory("All")}
-          >
-            <Text style={styles.navActiveText}>⌂ Home</Text>
-          </Pressable>
+          <SidebarItem label="Home" active />
+          <SidebarItem label="All Documents" />
+          <SidebarItem label="Recent" />
+          <SidebarItem label="Favourites" />
 
-          <Pressable
-            style={styles.navItem}
-            onPress={() => setActiveCategory("All")}
-          >
-            <Text style={styles.navText}>▤ All documents</Text>
-          </Pressable>
-
-          <Pressable style={styles.navItem}>
-            <Text style={styles.navText}>◷ Recent</Text>
-          </Pressable>
-
-          <Pressable style={styles.navItem}>
-            <Text style={styles.navText}>☆ Favourites</Text>
-          </Pressable>
-
-          <Text style={[styles.sideHeading, { marginTop: 30 }]}>
-            FILE TYPES
-          </Text>
+          <Text style={styles.sidebarLabel}>CATEGORIES</Text>
 
           {categories.map((category) => (
-            <Pressable
-              key={category.name}
-              style={styles.navItem}
-              onPress={() => setActiveCategory(category.name)}
-            >
-              <View
-                style={[styles.sideDot, { backgroundColor: category.color }]}
-              />
-              <Text style={styles.navText}>{category.label}</Text>
-            </Pressable>
+            <SidebarItem
+              key={category.fileType}
+              label={category.label}
+            />
           ))}
 
           <View style={styles.sidebarBottom}>
-            <Text style={styles.navText}>⚙ Settings</Text>
+            <SidebarItem label="Settings" />
           </View>
         </View>
       )}
@@ -136,362 +135,374 @@ export default function HomeScreen() {
         style={styles.main}
         contentContainerStyle={[
           styles.content,
-          { paddingHorizontal: desktop ? 52 : 22 },
+          isDesktop && styles.desktopContent,
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.topbar}>
-          <View>
-            {!desktop && (
-              <View style={styles.mobileBrand}>
-                <View style={styles.logoMark}>
-                  <Text style={styles.logoText}>d</Text>
-                </View>
-                <Text style={styles.brandName}>Deck</Text>
-              </View>
-            )}
-            <Text style={styles.breadcrumb}>WORKSPACE / HOME</Text>
-          </View>
-          <View style={styles.localStatus}>
+        <View style={styles.topBar}>
+          <Text style={styles.breadcrumb}>
+            Workspace / Home
+          </Text>
+
+          <View style={styles.localBadge}>
             <View style={styles.statusDot} />
             <Text style={styles.localText}>Local library</Text>
           </View>
         </View>
 
-        <View style={styles.welcome}>
+        <View style={styles.headingSection}>
           <Text style={styles.heading}>Good to see you.</Text>
-          <Text style={styles.description}>
-            All your documents, in one place.
+          <Text style={styles.subtitle}>
+            Your documents, all in one place.
           </Text>
         </View>
 
-        <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search documents"
-            placeholderTextColor="#999999"
-            style={styles.searchInput}
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")}>
-              <Text style={styles.clearButton}>✕</Text>
-            </Pressable>
-          )}
-        </View>
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search documents..."
+        />
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Categories</Text>
-          <Text style={styles.sectionHint}>37 documents</Text>
-        </View>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              Browse by category
+            </Text>
+            <Text style={styles.mutedText}>
+              View all
+            </Text>
+          </View>
 
-        <View style={styles.categoryGrid}>
-          {categories.map((category) => (
-            <Pressable
-              key={category.name}
-              onPress={() =>
-                setActiveCategory(
-                  activeCategory === category.name ? "All" : category.name,
-                )
-              }
-              style={[
-                styles.categoryCard,
-                {
-                  width: desktop ? "18.5%" : "48%",
-                  borderColor:
-                    activeCategory === category.name
-                      ? category.color
-                      : "#EAEAEA",
-                },
-              ]}
-            >
+          <View style={styles.categoryGrid}>
+            {categories.map((category) => (
               <View
-                style={[styles.categoryIcon, { backgroundColor: category.bg }]}
+                key={category.fileType}
+                style={styles.categoryItem}
               >
-                <Text style={[styles.categoryCode, { color: category.color }]}>
-                  {category.name}
-                </Text>
+                <CategoryCard
+                  {...category}
+                  onPress={() => {
+                    setActiveFilter(category.fileType);
+                  }}
+                />
               </View>
-              <Text style={styles.categoryName}>{category.label}</Text>
-              <Text style={styles.categoryCount}>{category.count} files</Text>
-            </Pressable>
-          ))}
+            ))}
+          </View>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent documents</Text>
-          <Pressable onPress={() => setActiveCategory("All")}>
-            <Text style={styles.viewAll}>View all</Text>
-          </Pressable>
-        </View>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              Recent documents
+            </Text>
 
-        <View style={styles.filterRow}>
-          {["All", "PDF", "DOC", "XLS", "PPT", "IMG", "TXT"].map((type) => (
-            <Pressable
-              key={type}
-              onPress={() => setActiveCategory(type)}
-              style={[
-                styles.filter,
-                activeCategory === type && styles.filterActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  activeCategory === type && styles.filterTextActive,
-                ]}
-              >
-                {type}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+            <Text style={styles.mutedText}>
+              View all
+            </Text>
+          </View>
 
-        <View style={styles.fileList}>
-          {filteredFiles.length ? (
-            filteredFiles.map((file) => {
-              const theme = typeColors[file.type];
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterList}
+          >
+            {filters.map((filter) => {
+              const active = activeFilter === filter;
 
               return (
-                <Pressable key={file.name} style={styles.fileRow}>
-                  <View
-                    style={[styles.fileIcon, { backgroundColor: theme.bg }]}
+                <Pressable
+                  key={filter}
+                  onPress={() => setActiveFilter(filter)}
+                  style={[
+                    styles.filterChip,
+                    active && styles.activeFilter,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      active && styles.activeFilterText,
+                    ]}
                   >
-                    <Text style={[styles.fileType, { color: theme.color }]}>
-                      {file.type}
-                    </Text>
-                  </View>
-
-                  <View style={styles.fileDetails}>
-                    <Text style={styles.fileName}>{file.name}</Text>
-                    <Text style={styles.fileMeta}>{file.size}</Text>
-                  </View>
-
-                  <Text style={styles.fileDate}>{file.date}</Text>
-                  <Text style={styles.more}>···</Text>
+                    {filter}
+                  </Text>
                 </Pressable>
               );
-            })
-          ) : (
-            <Text style={styles.emptyText}>No matching documents.</Text>
-          )}
+            })}
+          </ScrollView>
+
+          <View style={styles.documentList}>
+            {filteredDocuments.length > 0 ? (
+              filteredDocuments.map((document) => (
+                <DocumentRow
+                  key={document.id}
+                  {...document}
+                  onPress={() => {
+                    console.log("Selected:", document.name);
+                  }}
+                />
+              ))
+            ) : (
+              <Text style={styles.emptyText}>
+                No documents found.
+              </Text>
+            )}
+          </View>
         </View>
 
-        <Text style={styles.footer}>Deck · Your personal document library</Text>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Deck · Your documents, your space.
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
+function SidebarItem({
+  label,
+  active = false,
+}: {
+  label: string;
+  active?: boolean;
+}) {
+  return (
+    <Pressable
+      style={[
+        styles.sidebarItem,
+        active && styles.sidebarItemActive,
+      ]}
+    >
+      <Text
+        style={[
+          styles.sidebarItemText,
+          active && styles.sidebarItemTextActive,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  app: { flex: 1, flexDirection: "row", backgroundColor: "#FFFFFF" },
+  screen: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: colors.background,
+  },
 
   sidebar: {
-    width: 225,
-    backgroundColor: "#FAFAFA",
-    borderRightWidth: 1,
-    borderRightColor: "#EEEEEE",
+    width: 230,
     paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: 32,
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    marginBottom: 48,
-  },
-  logoMark: {
-    width: 29,
-    height: 29,
-    borderRadius: 8,
-    backgroundColor: "#222222",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoText: { color: "#FFFFFF", fontSize: 20, fontWeight: "500" },
-  brandName: { color: "#222222", fontSize: 19, fontWeight: "500" },
-  sideHeading: {
-    fontSize: 10,
-    color: "#999999",
-    letterSpacing: 1,
-    marginBottom: 12,
-    fontWeight: "500",
-  },
-  navActive: {
-    backgroundColor: "#EEEEEE",
-    borderRadius: 6,
-    padding: 10,
-    marginBottom: 5,
-  },
-  navActiveText: { color: "#222222", fontSize: 13, fontWeight: "500" },
-  navItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    padding: 10,
-    marginBottom: 3,
-  },
-  navText: { color: "#666666", fontSize: 13, fontWeight: "400" },
-  sideDot: { width: 8, height: 8, borderRadius: 4 },
-  sidebarBottom: { position: "absolute", bottom: 25, left: 20 },
 
-  main: { flex: 1 },
+  logo: {
+    fontFamily: fonts.medium,
+    fontSize: 25,
+    color: colors.foreground,
+    marginBottom: 38,
+  },
+
+  sidebarLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: colors.muted,
+    marginTop: 22,
+    marginBottom: 10,
+  },
+
+  sidebarItem: {
+    paddingVertical: 10,
+    paddingHorizontal: 11,
+    borderRadius: 7,
+  },
+
+  sidebarItemActive: {
+    backgroundColor: "#F3F3F3",
+  },
+
+  sidebarItemText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.secondary,
+  },
+
+  sidebarItemTextActive: {
+    fontFamily: fonts.medium,
+    color: colors.foreground,
+  },
+
+  sidebarBottom: {
+    marginTop: "auto",
+    paddingBottom: 25,
+  },
+
+  main: {
+    flex: 1,
+  },
+
   content: {
-    paddingTop: 26,
+    paddingHorizontal: 22,
+    paddingTop: 24,
     paddingBottom: 30,
+    maxWidth: 1100,
     width: "100%",
-    maxWidth: 1200,
     alignSelf: "center",
   },
-  topbar: {
+
+  desktopContent: {
+    paddingHorizontal: 42,
+    paddingTop: 32,
+  },
+
+  topBar: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
   },
-  mobileBrand: {
+
+  breadcrumb: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.secondary,
+  },
+
+  localBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
+    gap: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
   },
-  breadcrumb: {
-    color: "#999999",
-    fontSize: 10,
-    letterSpacing: 1,
-    fontWeight: "400",
-  },
-  localStatus: { flexDirection: "row", alignItems: "center", gap: 6 },
+
   statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#5B9B69",
+    backgroundColor: "#399653",
   },
-  localText: { fontSize: 11, color: "#777777" },
 
-  welcome: { marginTop: 48, marginBottom: 25 },
+  localText: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.secondary,
+  },
+
+  headingSection: {
+    marginTop: 38,
+    marginBottom: 25,
+    gap: 7,
+  },
+
   heading: {
+    fontFamily: fonts.medium,
     fontSize: 28,
-    color: "#222222",
-    fontWeight: "400",
-    letterSpacing: -0.7,
-  },
-  description: {
-    fontSize: 13,
-    color: "#888888",
-    marginTop: 8,
-    fontWeight: "400",
+    color: colors.foreground,
   },
 
-  searchBox: {
-    height: 44,
-    borderWidth: 1,
-    borderColor: "#EAEAEA",
-    borderRadius: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    backgroundColor: "#FFFFFF",
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.secondary,
   },
-  searchIcon: { fontSize: 22, color: "#888888", marginRight: 9 },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    color: "#333333",
-    fontWeight: "400",
-    outlineStyle: "none",
-  } as any,
-  clearButton: { color: "#999999", padding: 5 },
+
+  section: {
+    marginTop: 34,
+  },
 
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 34,
-    marginBottom: 15,
+    marginBottom: 17,
   },
-  sectionTitle: { fontSize: 16, color: "#222222", fontWeight: "500" },
-  sectionHint: { fontSize: 11, color: "#999999" },
-  viewAll: { fontSize: 12, color: "#555555" },
+
+  sectionTitle: {
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    color: colors.foreground,
+  },
+
+  mutedText: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.secondary,
+  },
 
   categoryGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 10,
-  },
-  categoryCard: {
-    minHeight: 105,
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: "#EAEAEA",
-    padding: 13,
-    backgroundColor: "#FFFFFF",
-  },
-  categoryIcon: {
-    width: 35,
-    height: 30,
-    borderRadius: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  categoryCode: { fontSize: 9, fontWeight: "500" },
-  categoryName: { fontSize: 12, color: "#333333", fontWeight: "500" },
-  categoryCount: { fontSize: 11, color: "#999999", marginTop: 5 },
-
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 7,
-    marginBottom: 12,
-  },
-  filter: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 5,
-    backgroundColor: "#F5F5F5",
-  },
-  filterActive: { backgroundColor: "#EAEAEA" },
-  filterText: { color: "#777777", fontSize: 10 },
-  filterTextActive: { color: "#222222", fontWeight: "500" },
-
-  fileList: { borderTopWidth: 1, borderTopColor: "#EEEEEE" },
-  fileRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
     gap: 12,
   },
-  fileIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
+
+  categoryItem: {
+    width: "31%",
+    minWidth: 130,
+    flexGrow: 1,
   },
-  fileType: { fontSize: 9, fontWeight: "500" },
-  fileDetails: { flex: 1 },
-  fileName: { color: "#333333", fontSize: 12, fontWeight: "400" },
-  fileMeta: { color: "#999999", fontSize: 10, marginTop: 4 },
-  fileDate: { color: "#999999", fontSize: 10 },
-  more: { color: "#888888", fontSize: 18, marginLeft: 7 },
-  emptyText: {
-    textAlign: "center",
-    padding: 25,
-    color: "#999999",
+
+  filterList: {
+    gap: 8,
+    paddingBottom: 16,
+  },
+
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
+  },
+
+  activeFilter: {
+    backgroundColor: colors.foreground,
+    borderColor: colors.foreground,
+  },
+
+  filterText: {
+    fontFamily: fonts.regular,
     fontSize: 12,
+    color: colors.secondary,
+  },
+
+  activeFilterText: {
+    color: "#FFFFFF",
+    fontFamily: fonts.medium,
+  },
+
+  documentList: {
+    gap: 2,
+  },
+
+  emptyText: {
+    paddingVertical: 30,
+    textAlign: "center",
+    fontFamily: fonts.regular,
+    color: colors.secondary,
+    fontSize: 13,
   },
 
   footer: {
     marginTop: 45,
     paddingTop: 18,
     borderTopWidth: 1,
-    borderTopColor: "#EEEEEE",
-    color: "#AAAAAA",
-    fontSize: 10,
+    borderTopColor: colors.border,
+  },
+
+  footerText: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.muted,
+    textAlign: "center",
   },
 });
