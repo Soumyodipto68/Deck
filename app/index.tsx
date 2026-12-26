@@ -10,10 +10,9 @@ import {
 
 import { colors, fonts } from "../src/theme";
 import SearchBar from "../src/components/ui/SearchBar";
-import Button from "../src/components/ui/Button";
-import CategoryCard from "../src/components/dashboard/CategoryCard";
-import DocumentRow from "../src/components/files/DocumentRow";
-import { FileType } from "../src/components/files/FileTypeIcon";
+import { CategoryCard } from "../src/components/dashboard/CategoryCard";
+import { DocumentRow } from "../src/components/files/DocumentRow";
+import type { FileType } from "../src/components/files/FileTypeIcon";
 
 interface Document {
   id: string;

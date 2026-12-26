@@ -6,7 +6,8 @@ import {
 } from "react-native";
 
 import { colors, fonts } from "../../theme";
-import FileTypeIcon, {
+import {
+  FileTypeIcon,
   FileType,
 } from "../files/FileTypeIcon";
 
@@ -17,7 +18,7 @@ interface CategoryCardProps {
   onPress?: () => void;
 }
 
-export default function CategoryCard({
+export function CategoryCard({
   fileType,
   label,
   count,
