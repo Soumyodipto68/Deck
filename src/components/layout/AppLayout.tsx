@@ -1,4 +1,3 @@
-
 import { ReactNode } from "react";
 import {
   View,
@@ -8,13 +7,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { usePathname, router } from "expo-router";
-import {
-  Home,
-  Files,
-  Clock3,
-  Star,
-  Settings,
-} from "lucide-react-native";
+import { Home, Files, Clock3, Star, Settings } from "lucide-react-native";
 
 import { colors, fonts } from "../../theme";
 
@@ -23,10 +16,26 @@ interface AppLayoutProps {
 }
 
 const navigation = [
-  { label: "Home", path: "/", icon: Home },
-  { label: "All Documents", path: "/documents", icon: Files },
-  { label: "Recent", path: "/recent", icon: Clock3 },
-  { label: "Favourites", path: "/favourites", icon: Star },
+  { label: "Home", mobileLabel: "Home", path: "/", icon: Home },
+  {
+    label: "All Documents",
+    mobileLabel: "Files",
+    path: "/documents",
+    icon: Files,
+  },
+  { label: "Recent", mobileLabel: "Recent", path: "/recent", icon: Clock3 },
+  {
+    label: "Favourites",
+    mobileLabel: "Saved",
+    path: "/favourites",
+    icon: Star,
+  },
+  {
+    label: "Settings",
+    mobileLabel: "Settings",
+    path: "/settings",
+    icon: Settings,
+  },
 ];
 
 export default function AppLayout({ children }: AppLayoutProps) {
@@ -53,15 +62,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
               }
             />
           ))}
-
-          <View style={styles.sidebarBottom}>
-            <NavigationItem
-              label="Settings"
-              path="/settings"
-              icon={Settings}
-              active={pathname === "/settings"}
-            />
-          </View>
         </View>
       )}
 
@@ -91,12 +91,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
 function NavigationItem({
   label,
+  mobileLabel,
   path,
   icon: Icon,
   active,
   compact = false,
 }: {
   label: string;
+  mobileLabel: string;
   path: string;
   icon: React.ComponentType<any>;
   active: boolean;
@@ -117,12 +119,13 @@ function NavigationItem({
       />
 
       <Text
+        numberOfLines={1}
         style={[
           compact ? styles.bottomLabel : styles.sidebarLabel,
           active && styles.activeLabel,
         ]}
       >
-        {compact ? label.split(" ")[0] : label}
+        {compact ? mobileLabel : label}
       </Text>
     </Pressable>
   );
@@ -183,11 +186,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
   },
 
-  sidebarBottom: {
-    marginTop: "auto",
-    paddingBottom: 25,
-  },
-
   content: {
     flex: 1,
   },
@@ -209,6 +207,7 @@ const styles = StyleSheet.create({
 
   bottomItem: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
@@ -217,7 +216,7 @@ const styles = StyleSheet.create({
 
   bottomLabel: {
     fontFamily: fonts.regular,
-    fontSize: 10,
+    fontSize: 9,
     color: colors.secondary,
   },
 });
