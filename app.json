@@ -25,7 +25,8 @@
       "expo-router",
       "expo-sqlite",
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      "expo-sqlite"
     ]
   }
 }
