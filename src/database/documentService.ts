@@ -1,9 +1,30 @@
+import { Platform } from "react-native";
+
 import { getDatabase } from "./database";
+
+import {
+  webSaveDocument,
+  webGetAllDocuments,
+  webSearchDocuments,
+  webGetDocumentsByType,
+  webGetFavouriteDocuments,
+  webToggleFavourite,
+  webUpdateLastOpened,
+  webGetRecentDocuments,
+  webDeleteDocument,
+  webSaveFolder,
+  webGetAllFolders,
+  webDeleteFolder,
+} from "./webDatabase";
+
 import type {
   DocumentRecord,
   FolderRecord,
   DocumentFileType,
 } from "../types/document";
+
+// Platform check.
+const isWeb = Platform.OS === "web";
 
 // Convert SQLite rows into TypeScript document records.
 function mapDocument(row: any): DocumentRecord {
@@ -34,10 +55,17 @@ function mapFolder(row: any): FolderRecord {
   };
 }
 
+// -------------------------
+// DOCUMENT OPERATIONS
+// -------------------------
+
 // Add or update a document.
-export async function saveDocument(
-  document: DocumentRecord
-): Promise<void> {
+export async function saveDocument(document: DocumentRecord): Promise<void> {
+  if (isWeb) {
+    webSaveDocument(document);
+    return;
+  }
+
   const db = getDatabase();
 
   await db.runAsync(
@@ -57,16 +85,20 @@ export async function saveDocument(
     document.lastOpenedAt,
     document.isFavourite ? 1 : 0,
     document.isAvailable ? 1 : 0,
-    document.folderUri
+    document.folderUri,
   );
 }
 
 // Get all documents.
 export async function getAllDocuments(): Promise<DocumentRecord[]> {
+  if (isWeb) {
+    return webGetAllDocuments();
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
-    `SELECT * FROM documents ORDER BY date_added DESC`
+    `SELECT * FROM documents ORDER BY date_added DESC`,
   )) as any[];
 
   return rows.map(mapDocument);
@@ -74,15 +106,19 @@ export async function getAllDocuments(): Promise<DocumentRecord[]> {
 
 // Search documents by name.
 export async function searchDocuments(
-  query: string
+  query: string,
 ): Promise<DocumentRecord[]> {
+  if (isWeb) {
+    return webSearchDocuments(query);
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE name LIKE ?
      ORDER BY date_added DESC`,
-    `%${query}%`
+    `%${query}%`,
   )) as any[];
 
   return rows.map(mapDocument);
@@ -90,15 +126,19 @@ export async function searchDocuments(
 
 // Filter documents by file type.
 export async function getDocumentsByType(
-  fileType: DocumentFileType
+  fileType: DocumentFileType,
 ): Promise<DocumentRecord[]> {
+  if (isWeb) {
+    return webGetDocumentsByType(fileType);
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE file_type = ?
      ORDER BY date_added DESC`,
-    fileType
+    fileType,
   )) as any[];
 
   return rows.map(mapDocument);
@@ -106,21 +146,28 @@ export async function getDocumentsByType(
 
 // Get favourite documents.
 export async function getFavouriteDocuments(): Promise<DocumentRecord[]> {
+  if (isWeb) {
+    return webGetFavouriteDocuments();
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE is_favourite = 1
-     ORDER BY date_added DESC`
+     ORDER BY date_added DESC`,
   )) as any[];
 
   return rows.map(mapDocument);
 }
 
 // Toggle favourite status.
-export async function toggleFavourite(
-  documentId: string
-): Promise<void> {
+export async function toggleFavourite(documentId: string): Promise<void> {
+  if (isWeb) {
+    webToggleFavourite(documentId);
+    return;
+  }
+
   const db = getDatabase();
 
   await db.runAsync(
@@ -130,14 +177,17 @@ export async function toggleFavourite(
        ELSE 1
      END
      WHERE id = ?`,
-    documentId
+    documentId,
   );
 }
 
 // Update last opened timestamp.
-export async function updateLastOpened(
-  documentId: string
-): Promise<void> {
+export async function updateLastOpened(documentId: string): Promise<void> {
+  if (isWeb) {
+    webUpdateLastOpened(documentId);
+    return;
+  }
+
   const db = getDatabase();
 
   await db.runAsync(
@@ -145,14 +195,18 @@ export async function updateLastOpened(
      SET last_opened_at = ?
      WHERE id = ?`,
     Date.now(),
-    documentId
+    documentId,
   );
 }
 
 // Get recently opened documents.
 export async function getRecentDocuments(
-  limit = 20
+  limit = 20,
 ): Promise<DocumentRecord[]> {
+  if (isWeb) {
+    return webGetRecentDocuments(limit);
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
@@ -160,28 +214,35 @@ export async function getRecentDocuments(
      WHERE last_opened_at IS NOT NULL
      ORDER BY last_opened_at DESC
      LIMIT ?`,
-    limit
+    limit,
   )) as any[];
 
   return rows.map(mapDocument);
 }
 
 // Delete a document.
-export async function deleteDocument(
-  documentId: string
-): Promise<void> {
+export async function deleteDocument(documentId: string): Promise<void> {
+  if (isWeb) {
+    webDeleteDocument(documentId);
+    return;
+  }
+
   const db = getDatabase();
 
-  await db.runAsync(
-    `DELETE FROM documents WHERE id = ?`,
-    documentId
-  );
+  await db.runAsync(`DELETE FROM documents WHERE id = ?`, documentId);
 }
 
-// Save a folder.
-export async function saveFolder(
-  folder: FolderRecord
-): Promise<void> {
+// -------------------------
+// FOLDER OPERATIONS
+// -------------------------
+
+// Save or update a folder.
+export async function saveFolder(folder: FolderRecord): Promise<void> {
+  if (isWeb) {
+    webSaveFolder(folder);
+    return;
+  }
+
   const db = getDatabase();
 
   await db.runAsync(
@@ -192,29 +253,33 @@ export async function saveFolder(
     folder.name,
     folder.uri,
     folder.dateAdded,
-    folder.isAvailable ? 1 : 0
+    folder.isAvailable ? 1 : 0,
   );
 }
 
 // Get all folders.
 export async function getAllFolders(): Promise<FolderRecord[]> {
+  if (isWeb) {
+    return webGetAllFolders();
+  }
+
   const db = getDatabase();
 
   const rows = (await db.getAllAsync(
-    `SELECT * FROM folders ORDER BY date_added DESC`
+    `SELECT * FROM folders ORDER BY date_added DESC`,
   )) as any[];
 
   return rows.map(mapFolder);
 }
 
 // Delete a folder.
-export async function deleteFolder(
-  folderId: string
-): Promise<void> {
+export async function deleteFolder(folderId: string): Promise<void> {
+  if (isWeb) {
+    webDeleteFolder(folderId);
+    return;
+  }
+
   const db = getDatabase();
 
-  await db.runAsync(
-    `DELETE FROM folders WHERE id = ?`,
-    folderId
-  );
+  await db.runAsync(`DELETE FROM folders WHERE id = ?`, folderId);
 }
