@@ -1,33 +1,49 @@
 import { Platform } from "react-native";
+import type { SQLiteDatabase } from "expo-sqlite";
 
 const DATABASE_NAME = "deck.db";
 
-let database: any = null;
-let initializationPromise: Promise<any> | null = null;
+let database: SQLiteDatabase | null = null;
+let initializationPromise: Promise<SQLiteDatabase> | null = null;
 
-export async function initializeDatabase() {
+export async function initializeDatabase(): Promise<SQLiteDatabase | null> {
   if (Platform.OS === "web") {
     console.log("Deck: SQLite initialization skipped on web.");
     return null;
   }
 
   if (database) {
-    return database;
+    return database; 
   }
 
   if (initializationPromise) {
     return initializationPromise;
   }
 
-  initializationPromise = (async () => {
+  initializationPromise = (async (): Promise<SQLiteDatabase> => {
     const SQLite = await import("expo-sqlite");
 
     const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
 
-    await db.execAsync(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA foreign_keys = ON;
+    // Enable foreign-key enforcement.
+    await db.execAsync("PRAGMA foreign_keys = ON;");
 
+    // Verify foreign-key enforcement.
+    const foreignKeyStatus = await db.getFirstAsync<{
+      foreign_keys: number;
+    }>("PRAGMA foreign_keys;");
+
+    if (foreignKeyStatus?.foreign_keys !== 1) {
+      throw new Error(
+        "SQLite foreign-key enforcement could not be enabled.",
+      );
+    }
+
+    // Configure database journaling.
+    await db.execAsync("PRAGMA journal_mode = WAL;");
+
+    // Create database tables and indexes.
+    await db.execAsync(`
       CREATE TABLE IF NOT EXISTS folders (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL,
@@ -74,7 +90,7 @@ export async function initializeDatabase() {
 
     console.log("Deck database initialized successfully.");
 
-    return database;
+    return db;
   })();
 
   try {
@@ -85,10 +101,22 @@ export async function initializeDatabase() {
   }
 }
 
-export function getDatabase() {
+// Returns an initialized database.
+export async function getReadyDatabase(): Promise<SQLiteDatabase> {
+  const db = await initializeDatabase();
+
+  if (!db) {
+    throw new Error("SQLite is unavailable on this platform.");
+  }
+
+  return db;
+}
+
+// Returns the existing initialized database.
+export function getDatabase(): SQLiteDatabase {
   if (!database) {
     throw new Error(
-      "Database not initialized. Call initializeDatabase() first."
+      "Database not initialized. Call initializeDatabase() first.",
     );
   }
 

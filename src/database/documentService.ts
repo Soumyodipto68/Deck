@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { getDatabase } from "./database";
+import { getReadyDatabase } from "./database";
 
 import {
   webSaveDocument,
@@ -23,11 +23,41 @@ import type {
   DocumentFileType,
 } from "../types/document";
 
+// -------------------------
+// SQLITE ROW TYPES
+// -------------------------
+
+interface SQLiteDocumentRow {
+  id: string;
+  name: string;
+  uri: string;
+  file_type: DocumentFileType;
+  mime_type: string;
+  size: number;
+  modified_at: number | null;
+  date_added: number;
+  last_opened_at: number | null;
+  is_favourite: number;
+  is_available: number;
+  folder_uri: string | null;
+}
+
+interface SQLiteFolderRow {
+  id: string;
+  name: string;
+  uri: string;
+  date_added: number;
+  is_available: number;
+}
+
 // Platform check.
 const isWeb = Platform.OS === "web";
 
-// Convert SQLite rows into TypeScript document records.
-function mapDocument(row: any): DocumentRecord {
+// -------------------------
+// SQLITE MAPPERS
+// -------------------------
+
+function mapDocument(row: SQLiteDocumentRow): DocumentRecord {
   return {
     id: row.id,
     name: row.name,
@@ -44,8 +74,7 @@ function mapDocument(row: any): DocumentRecord {
   };
 }
 
-// Convert SQLite rows into TypeScript folder records.
-function mapFolder(row: any): FolderRecord {
+function mapFolder(row: SQLiteFolderRow): FolderRecord {
   return {
     id: row.id,
     name: row.name,
@@ -66,14 +95,26 @@ export async function saveDocument(document: DocumentRecord): Promise<void> {
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(
-    `INSERT OR REPLACE INTO documents (
+    `INSERT INTO documents (
       id, name, uri, file_type, mime_type, size,
       modified_at, date_added, last_opened_at,
       is_favourite, is_available, folder_uri
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(uri) DO UPDATE SET
+      id = excluded.id,
+      name = excluded.name,
+      file_type = excluded.file_type,
+      mime_type = excluded.mime_type,
+      size = excluded.size,
+      modified_at = excluded.modified_at,
+      date_added = excluded.date_added,
+      last_opened_at = excluded.last_opened_at,
+      is_favourite = excluded.is_favourite,
+      is_available = excluded.is_available,
+      folder_uri = excluded.folder_uri`,
     document.id,
     document.name,
     document.uri,
@@ -95,11 +136,11 @@ export async function getAllDocuments(): Promise<DocumentRecord[]> {
     return webGetAllDocuments();
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents ORDER BY date_added DESC`,
-  )) as any[];
+  )) as SQLiteDocumentRow[];
 
   return rows.map(mapDocument);
 }
@@ -112,14 +153,14 @@ export async function searchDocuments(
     return webSearchDocuments(query);
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE name LIKE ?
      ORDER BY date_added DESC`,
     `%${query}%`,
-  )) as any[];
+  )) as SQLiteDocumentRow[];
 
   return rows.map(mapDocument);
 }
@@ -132,14 +173,14 @@ export async function getDocumentsByType(
     return webGetDocumentsByType(fileType);
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE file_type = ?
      ORDER BY date_added DESC`,
     fileType,
-  )) as any[];
+  )) as SQLiteDocumentRow[];
 
   return rows.map(mapDocument);
 }
@@ -150,13 +191,13 @@ export async function getFavouriteDocuments(): Promise<DocumentRecord[]> {
     return webGetFavouriteDocuments();
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
      WHERE is_favourite = 1
      ORDER BY date_added DESC`,
-  )) as any[];
+  )) as SQLiteDocumentRow[];
 
   return rows.map(mapDocument);
 }
@@ -168,7 +209,7 @@ export async function toggleFavourite(documentId: string): Promise<void> {
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(
     `UPDATE documents
@@ -188,7 +229,7 @@ export async function updateLastOpened(documentId: string): Promise<void> {
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(
     `UPDATE documents
@@ -203,11 +244,17 @@ export async function updateLastOpened(documentId: string): Promise<void> {
 export async function getRecentDocuments(
   limit = 20,
 ): Promise<DocumentRecord[]> {
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    throw new RangeError(
+      "Recent document limit must be a non-negative integer.",
+    );
+  }
+
   if (isWeb) {
     return webGetRecentDocuments(limit);
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM documents
@@ -215,7 +262,7 @@ export async function getRecentDocuments(
      ORDER BY last_opened_at DESC
      LIMIT ?`,
     limit,
-  )) as any[];
+  )) as SQLiteDocumentRow[];
 
   return rows.map(mapDocument);
 }
@@ -227,7 +274,7 @@ export async function deleteDocument(documentId: string): Promise<void> {
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(`DELETE FROM documents WHERE id = ?`, documentId);
 }
@@ -243,12 +290,17 @@ export async function saveFolder(folder: FolderRecord): Promise<void> {
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(
-    `INSERT OR REPLACE INTO folders (
+    `INSERT INTO folders (
       id, name, uri, date_added, is_available
-    ) VALUES (?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(uri) DO UPDATE SET
+      id = excluded.id,
+      name = excluded.name,
+      date_added = excluded.date_added,
+      is_available = excluded.is_available`,
     folder.id,
     folder.name,
     folder.uri,
@@ -263,23 +315,25 @@ export async function getAllFolders(): Promise<FolderRecord[]> {
     return webGetAllFolders();
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   const rows = (await db.getAllAsync(
     `SELECT * FROM folders ORDER BY date_added DESC`,
-  )) as any[];
+  )) as SQLiteFolderRow[];
 
   return rows.map(mapFolder);
 }
 
 // Delete a folder.
+// Removes only its database record.
+// Associated documents are preserved by ON DELETE SET NULL.
 export async function deleteFolder(folderId: string): Promise<void> {
   if (isWeb) {
     webDeleteFolder(folderId);
     return;
   }
 
-  const db = getDatabase();
+  const db = await getReadyDatabase();
 
   await db.runAsync(`DELETE FROM folders WHERE id = ?`, folderId);
 }
