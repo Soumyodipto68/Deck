@@ -16,6 +16,7 @@ import {
   ScanSearch,
   ShieldCheck,
 } from "lucide-react-native";
+import { useRouter } from "expo-router";
 
 import { colors, fonts } from "../src/theme";
 
@@ -56,6 +57,8 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 export default function SettingsScreen() {
+  const router = useRouter();
+
   return (
     <ScrollView
       style={styles.container}
@@ -115,6 +118,17 @@ export default function SettingsScreen() {
           icon={<ShieldCheck size={19} color={colors.foreground} />}
           title="Privacy"
           description="Your documents stay on your device"
+        />
+      </View>
+
+      <SectionTitle>Developer</SectionTitle>
+
+      <View style={styles.group}>
+        <SettingItem
+          icon={<HardDrive size={19} color={colors.foreground} />}
+          title="Database Test"
+          description="Run database regression tests"
+          onPress={() => router.push("/database-test")}
         />
       </View>
 
