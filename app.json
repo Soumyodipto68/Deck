@@ -16,7 +16,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.soumyodiptop.Deck"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -27,6 +28,17 @@
       "expo-sharing",
       "expo-font",
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "1d7e745d-d5b6-488a-8c5d-d671a7d3296d"
+      }
+    },
+    "owner": "soumyodiptop"
   }
 }
