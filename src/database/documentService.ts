@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import type { SQLiteDatabase } from "expo-sqlite";
 
 import { getReadyDatabase } from "./database";
 
@@ -88,33 +89,67 @@ function mapFolder(row: SQLiteFolderRow): FolderRecord {
 // DOCUMENT OPERATIONS
 // -------------------------
 
-// Add or update a document.
-export async function saveDocument(document: DocumentRecord): Promise<void> {
-  if (isWeb) {
-    webSaveDocument(document);
+async function saveNativeDocument(
+  db: SQLiteDatabase,
+  document: DocumentRecord,
+): Promise<void> {
+  const existingByUri = await db.getFirstAsync<{ id: string }>(
+    "SELECT id FROM documents WHERE uri = ?",
+    document.uri,
+  );
+
+  if (existingByUri) {
+    await db.runAsync(
+      `UPDATE documents SET
+        name = ?, file_type = ?, mime_type = ?, size = ?,
+        modified_at = ?, is_available = ?,
+        folder_uri = CASE WHEN ? IS NULL THEN folder_uri ELSE ? END
+       WHERE uri = ?`,
+      document.name,
+      document.fileType,
+      document.mimeType,
+      document.size,
+      document.modifiedAt,
+      document.isAvailable ? 1 : 0,
+      document.folderUri,
+      document.folderUri,
+      document.uri,
+    );
     return;
   }
 
-  const db = await getReadyDatabase();
+  const existingById = await db.getFirstAsync<{ uri: string }>(
+    "SELECT uri FROM documents WHERE id = ?",
+    document.id,
+  );
+
+  if (existingById) {
+    await db.runAsync(
+      `UPDATE documents SET
+        uri = ?, name = ?, file_type = ?, mime_type = ?, size = ?,
+        modified_at = ?, is_available = ?,
+        folder_uri = CASE WHEN ? IS NULL THEN folder_uri ELSE ? END
+       WHERE id = ?`,
+      document.uri,
+      document.name,
+      document.fileType,
+      document.mimeType,
+      document.size,
+      document.modifiedAt,
+      document.isAvailable ? 1 : 0,
+      document.folderUri,
+      document.folderUri,
+      document.id,
+    );
+    return;
+  }
 
   await db.runAsync(
     `INSERT INTO documents (
       id, name, uri, file_type, mime_type, size,
       modified_at, date_added, last_opened_at,
       is_favourite, is_available, folder_uri
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(uri) DO UPDATE SET
-      id = excluded.id,
-      name = excluded.name,
-      file_type = excluded.file_type,
-      mime_type = excluded.mime_type,
-      size = excluded.size,
-      modified_at = excluded.modified_at,
-      date_added = excluded.date_added,
-      last_opened_at = excluded.last_opened_at,
-      is_favourite = excluded.is_favourite,
-      is_available = excluded.is_available,
-      folder_uri = excluded.folder_uri`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     document.id,
     document.name,
     document.uri,
@@ -128,6 +163,36 @@ export async function saveDocument(document: DocumentRecord): Promise<void> {
     document.isAvailable ? 1 : 0,
     document.folderUri,
   );
+}
+
+// Add or update a document.
+export async function saveDocument(document: DocumentRecord): Promise<void> {
+  if (isWeb) {
+    webSaveDocument(document);
+    return;
+  }
+
+  const db = await getReadyDatabase();
+  await saveNativeDocument(db, document);
+}
+
+// Atomically add or update multiple documents.
+export async function saveDocuments(
+  documents: DocumentRecord[],
+): Promise<void> {
+  if (isWeb) {
+    for (const document of documents) {
+      webSaveDocument(document);
+    }
+    return;
+  }
+
+  const db = await getReadyDatabase();
+  await db.withTransactionAsync(async () => {
+    for (const document of documents) {
+      await saveNativeDocument(db, document);
+    }
+  });
 }
 
 // Get all documents.
@@ -283,6 +348,56 @@ export async function deleteDocument(documentId: string): Promise<void> {
 // FOLDER OPERATIONS
 // -------------------------
 
+async function saveNativeFolder(
+  db: SQLiteDatabase,
+  folder: FolderRecord,
+): Promise<void> {
+  const existingByUri = await db.getFirstAsync<{ id: string }>(
+    "SELECT id FROM folders WHERE uri = ?",
+    folder.uri,
+  );
+
+  if (existingByUri) {
+    await db.runAsync(
+      `UPDATE folders
+       SET name = ?, is_available = ?
+       WHERE uri = ?`,
+      folder.name,
+      folder.isAvailable ? 1 : 0,
+      folder.uri,
+    );
+    return;
+  }
+
+  const existingById = await db.getFirstAsync<{ uri: string }>(
+    "SELECT uri FROM folders WHERE id = ?",
+    folder.id,
+  );
+
+  if (existingById) {
+    await db.runAsync(
+      `UPDATE folders
+       SET name = ?, is_available = ?
+       WHERE id = ?`,
+      folder.name,
+      folder.isAvailable ? 1 : 0,
+      folder.id,
+    );
+    return;
+  }
+
+  await db.runAsync(
+    `INSERT INTO folders (
+      id, name, uri, date_added, is_available
+    ) VALUES (?, ?, ?, ?, ?)`,
+    folder.id,
+    folder.name,
+    folder.uri,
+    folder.dateAdded,
+    folder.isAvailable ? 1 : 0,
+  );
+}
+
 // Save or update a folder.
 export async function saveFolder(folder: FolderRecord): Promise<void> {
   if (isWeb) {
@@ -291,22 +406,26 @@ export async function saveFolder(folder: FolderRecord): Promise<void> {
   }
 
   const db = await getReadyDatabase();
+  await saveNativeFolder(db, folder);
+}
 
-  await db.runAsync(
-    `INSERT INTO folders (
-      id, name, uri, date_added, is_available
-    ) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(uri) DO UPDATE SET
-      id = excluded.id,
-      name = excluded.name,
-      date_added = excluded.date_added,
-      is_available = excluded.is_available`,
-    folder.id,
-    folder.name,
-    folder.uri,
-    folder.dateAdded,
-    folder.isAvailable ? 1 : 0,
-  );
+// Atomically add or update multiple folders.
+export async function saveFolders(
+  folders: FolderRecord[],
+): Promise<void> {
+  if (isWeb) {
+    for (const folder of folders) {
+      webSaveFolder(folder);
+    }
+    return;
+  }
+
+  const db = await getReadyDatabase();
+  await db.withTransactionAsync(async () => {
+    for (const folder of folders) {
+      await saveNativeFolder(db, folder);
+    }
+  });
 }
 
 // Get all folders.
