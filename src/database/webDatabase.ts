@@ -14,13 +14,35 @@ let folders: FolderRecord[] = [];
 
 // Save or update a document.
 export function webSaveDocument(document: DocumentRecord): void {
-  const index = documents.findIndex((item) => item.id === document.id);
+  const uriIndex = documents.findIndex((item) => item.uri === document.uri);
 
-  if (index !== -1) {
-    documents[index] = { ...document };
-  } else {
-    documents.push({ ...document });
+  if (uriIndex !== -1) {
+    const existing = documents[uriIndex];
+    documents[uriIndex] = {
+      ...document,
+      id: existing.id,
+      dateAdded: existing.dateAdded,
+      lastOpenedAt: existing.lastOpenedAt,
+      isFavourite: existing.isFavourite,
+      folderUri: document.folderUri ?? existing.folderUri,
+    };
+    return;
   }
+
+  const idIndex = documents.findIndex((item) => item.id === document.id);
+  if (idIndex !== -1) {
+    const existing = documents[idIndex];
+    documents[idIndex] = {
+      ...document,
+      dateAdded: existing.dateAdded,
+      lastOpenedAt: existing.lastOpenedAt,
+      isFavourite: existing.isFavourite,
+      folderUri: document.folderUri ?? existing.folderUri,
+    };
+    return;
+  }
+
+  documents.push({ ...document });
 }
 
 // Get all documents.
@@ -88,13 +110,30 @@ export function webDeleteDocument(documentId: string): void {
 
 // Save or update a folder.
 export function webSaveFolder(folder: FolderRecord): void {
-  const index = folders.findIndex((item) => item.id === folder.id);
+  const uriIndex = folders.findIndex((item) => item.uri === folder.uri);
 
-  if (index !== -1) {
-    folders[index] = { ...folder };
-  } else {
-    folders.push({ ...folder });
+  if (uriIndex !== -1) {
+    const existing = folders[uriIndex];
+    folders[uriIndex] = {
+      ...folder,
+      id: existing.id,
+      dateAdded: existing.dateAdded,
+    };
+    return;
   }
+
+  const idIndex = folders.findIndex((item) => item.id === folder.id);
+  if (idIndex !== -1) {
+    const existing = folders[idIndex];
+    folders[idIndex] = {
+      ...folder,
+      uri: existing.uri,
+      dateAdded: existing.dateAdded,
+    };
+    return;
+  }
+
+  folders.push({ ...folder });
 }
 
 // Get all folders.
